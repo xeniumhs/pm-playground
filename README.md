@@ -171,3 +171,6 @@ docker info
 
 Docker is not required unless a future package or service depends on it. The
 project currently has no application start command or test suite configured.
+
+Creating and switching to new branch
+``` git switch -c xen/setup-workspace```
