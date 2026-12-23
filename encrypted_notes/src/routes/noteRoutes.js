@@ -1,4 +1,4 @@
-import express from express
+import express from 'express';
 import {
 	createNote,
 	getNotes,
@@ -8,7 +8,7 @@ import {
 	deleteNote,
 } from "../controllers/noteController.js"
 
-import router from express.Router();
+const router = express.Router();
 
 router.route("/").get(getNotes).post(createNote);
 router.route("/:id").get(getNoteById).put(updateNote).delete(deleteNote).patch(updateNoteBySection);

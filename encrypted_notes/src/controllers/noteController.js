@@ -1,29 +1,92 @@
-const createNote = async (req, res) => {
-  const note = await note.create({
-    title: req.body.title,
-    content: req.body.content,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
 
-  res.status(201).json(note);
-};
+import Note from "../models/noteModel.js";
 
+// Create Note
+export const createNote = async (req, res) => {
+  try {
+    const { title, content } = req.body;
 
-const updateNote= async (req, res) => {
-  const note = await note.findByIdAndUpdate(req.params.id, req.body, { new: true });
-  if (!note) {
-    return res.status(404).json({ message: "Note not found" });
+    if (!title || !content) {
+      return res.status(400).json({
+        message: "Title and content are required",
+      });
+    }
+
+    const newNote = await Note.create({
+      title,
+      content,
+    });
+
+    res.status(201).json(newNote);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to create note",
+      error: error.message,
+    });
   }
-  res.status(200).json(note);
 };
 
-const updateNoteBySection = async (req, res) => {
-  const note = await note.findById(req.params.id);
-  if (!note) {
-    return res.status(404).json({ message: "Note not found" });
+// Update Note
+export const updateNote = async (req, res) => {
+  try {
+    const { title, content } = req.body;
+
+    const updatedNote = await Note.findByIdAndUpdate(
+      req.params.id,
+      { title, content },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedNote) {
+      return res.status(404).json({
+        message: "Note not found",
+      });
+    }
+
+    res.status(200).json(updatedNote);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update note",
+      error: error.message,
+    });
   }
-  note.sections = req.body.sections;
-  await note.save();
-  res.status(200).json(note);
 };
+
+// Update Note Sections
+export const updateNoteBySection = async (req, res) => {
+  try {
+    const { sections } = req.body;
+
+    if (!Array.isArray(sections)) {
+      return res.status(400).json({
+        message: "Sections must be an array",
+      });
+    }
+
+    const note = await Note.findById(req.params.id);
+
+    if (!note) {
+      return res.status(404).json({
+        message: "Note not found",
+      });
+    }
+
+    note.sections = sections;
+
+    await note.save();
+
+    res.status(200).json(note);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update note sections",
+      error: error.message,
+    });
+  }
+};
+
+export const getNoteById = async (req, res) => { }
+export const getNotes = async (req, res) => { }
+export const deleteNote = async (req, res) => { }
