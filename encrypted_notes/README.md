@@ -53,6 +53,7 @@ encrypted_notes/
 
 - Node.js
 - pnpm
+- MongoDB (running locally or accessible through a MongoDB URI)
 
 ### Installation
 
@@ -69,6 +70,19 @@ Install dependencies:
 pnpm install
 ```
 
+### Configure MongoDB
+
+The server connects to `mongodb://127.0.0.1:27017/encrypted_notes` by default.
+To use another MongoDB instance, create a `.env` file in the project root and
+set `MONGODB_URI` to its connection string, for example:
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/encrypted_notes
+PORT=3000
+```
+
+MongoDB creates the database when the first note is saved.
+
 ### Run Development Server
 
 ```bash
@@ -81,7 +95,7 @@ pnpm dev
 pnpm start
 ```
 
-The server runs at:
+After MongoDB connects, the server runs at:
 
 `http://localhost:3000`
 
