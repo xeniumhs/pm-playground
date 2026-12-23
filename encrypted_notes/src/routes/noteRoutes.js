@@ -11,6 +11,6 @@ import {
 import router from express.Router();
 
 router.route("/").get(getNotes).post(createNote);
-router.route("/:id").get(getNoteById).put(updateNote).delete(deleteNote);
+router.route("/:id").get(getNoteById).put(updateNote).delete(deleteNote).patch(updateNoteBySection);
 
 export default router;
