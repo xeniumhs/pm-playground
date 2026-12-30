@@ -1,0 +1,19 @@
+{
+  "name": "pm-playground-crypto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hash": "node src/hash-demo.ts",
+    "encrypt": "node src/encryption-demo.ts",
+    "aad": "node src/aad-demo.ts",
+    "test": "node src/hash-demo.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0"
+  }
+}
