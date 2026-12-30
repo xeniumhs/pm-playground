@@ -91,25 +91,39 @@ pnpm init
 New-Item pnpm-workspace.yaml -ItemType File
 ```
 
-In this workspace, `pnpm-workspace.yaml` declares which packages belong to the
-monorepo:
-
-```yaml
-packages: []
-```
-
-The empty `packages` list is currently intentional: no packages or applications
-have been added yet. When package directories are added, replace it with the
-appropriate workspace patterns, for example:
+In this workspace, `pnpm-workspace.yaml` currently includes the `crypto`
+package:
 
 ```yaml
 packages:
+  - crypto
+```
+
+Additional packages can be added here individually or through workspace
+patterns, for example:
+
+```yaml
+packages:
+  - crypto
   - "apps/*"
   - "packages/*"
 ```
 
 > **Do not run `pnpm init` again in an existing project** unless you need to
 > recreate or intentionally replace `package.json`.
+
+## Run crypto exercises
+
+Run these commands from the repository root:
+
+```powershell
+pnpm --filter pm-playground-crypto hash
+pnpm --filter pm-playground-crypto encrypt
+pnpm --filter pm-playground-crypto aad
+pnpm --filter pm-playground-crypto benchmark
+pnpm --filter pm-playground-crypto test
+pnpm exec tsc --project crypto/tsconfig.json
+```
 
 ## Review project configuration
 
@@ -121,9 +135,9 @@ Get-Content pnpm-workspace.yaml
 Get-Content .gitignore
 ```
 
-At this stage, `package.json` defines the project name and pins pnpm to
-`12.30.1`. It also contains a placeholder test script that intentionally exits
-with an error until real tests are added.
+The root `package.json` defines the project name and pins pnpm to `12.30.1`.
+Its root test script remains a placeholder; the crypto package has its own
+exercise runner described above.
 
 ## Check Git state
 

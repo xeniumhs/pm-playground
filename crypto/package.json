@@ -7,7 +7,8 @@
     "hash": "node src/hash-demo.ts",
     "encrypt": "node src/encryption-demo.ts",
     "aad": "node src/aad-demo.ts",
-    "test": "node src/hash-demo.ts"
+    "benchmark": "node src/key-derivation-demo.ts",
+    "test": "node src/hash-demo.ts && node src/encryption-demo.ts && node src/aad-demo.ts && node src/key-derivation-demo.ts"
   },
   "dependencies": {
     "@noble/ciphers": "^2.5.0",
