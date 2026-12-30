@@ -254,3 +254,53 @@ For the current fixtures, the demo reports `150` changed hash bits out of
 `256`, or `58.59%`. This is typical of the avalanche effect: a one-byte change
 causes many digest bits to change, even though the same SHA-256 algorithm is
 applied to both complete files.
+
+## XChaCha20-Poly1305 note encryption demo
+
+The crypto package also demonstrates encrypting a note, decrypting it, and
+rejecting a ciphertext modified in transit.
+
+From the repository root in PowerShell, run:
+
+```powershell
+pnpm --dir .\crypto install
+pnpm --dir .\crypto run encrypt-demo
+```
+
+The package uses `@noble/ciphers` version `2.5.0`.
+
+### What each code block does
+
+The reusable functions are in `crypto\src\note-encryption.ts`; the runnable
+example and tampering check are in `crypto\src\note-encryption-demo.ts`.
+
+1. **Generate key and nonce:** `generateNoteKey` uses Node's
+   `crypto.randomBytes` to create a fresh 32-byte key using the operating
+   system's cryptographic random source. `encryptNote` creates a fresh
+   24-byte nonce for each encryption. The key is secret and is never printed.
+   The nonce is not secret; it is kept with the ciphertext so decryption can
+   use the same value.
+2. **Encode and encrypt:** The note is converted to UTF-8 bytes with
+   `Buffer.from`. Noble's `xchacha20poly1305` encrypts those bytes. The
+   returned ciphertext includes the 16-byte Poly1305 authentication tag.
+3. **Decrypt and compare:** `decryptNote` uses the same key and nonce.
+   Successful authenticated decryption returns bytes, which are decoded as
+   UTF-8. The demo compares the resulting string with the original note.
+4. **Tamper with a copy:** `Uint8Array.from` copies the ciphertext. The demo
+   flips one bit in the copy using `modifiedCiphertext[0] ^= 1`, leaving the
+   original ciphertext untouched.
+5. **Check authentication:** The demo attempts to decrypt the modified copy.
+   Noble verifies the tag before returning plaintext and throws `invalid tag`
+   when verification fails. The catch block recognizes that authentication
+   error and reports the failure; unexpected errors are rethrown. No plaintext
+   is returned by the failed decrypt operation.
+
+The Poly1305 tag authenticates the ciphertext along with the nonce/key-based
+cipher operation. Changing even one ciphertext bit makes the calculated tag
+disagree with the stored tag, so decryption fails rather than returning
+unauthenticated plaintext. Successful decryption of the original ciphertext
+means its authentication check passed for this key and nonce.
+
+The key and nonce are randomly generated on each run, so ciphertext output
+changes from run to run. The demo prints ciphertext for learning purposes,
+but does not print the secret key. It does not use AAD.
