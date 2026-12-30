@@ -255,10 +255,11 @@ For the current fixtures, the demo reports `150` changed hash bits out of
 causes many digest bits to change, even though the same SHA-256 algorithm is
 applied to both complete files.
 
-## XChaCha20-Poly1305 note encryption demo
+## XChaCha20-Poly1305 note encryption with AAD
 
-The crypto package also demonstrates encrypting a note, decrypting it, and
-rejecting a ciphertext modified in transit.
+The crypto package demonstrates encrypting a note with associated
+authenticated data (AAD), decrypting it with the same AAD, and rejecting
+decryption when only the AAD changes.
 
 From the repository root in PowerShell, run:
 
@@ -272,7 +273,7 @@ The package uses `@noble/ciphers` version `2.5.0`.
 ### What each code block does
 
 The reusable functions are in `crypto\src\note-encryption.ts`; the runnable
-example and tampering check are in `crypto\src\note-encryption-demo.ts`.
+example is in `crypto\src\note-encryption-demo.ts`.
 
 1. **Generate key and nonce:** `generateNoteKey` uses Node's
    `crypto.randomBytes` to create a fresh 32-byte key using the operating
@@ -280,27 +281,41 @@ example and tampering check are in `crypto\src\note-encryption-demo.ts`.
    24-byte nonce for each encryption. The key is secret and is never printed.
    The nonce is not secret; it is kept with the ciphertext so decryption can
    use the same value.
-2. **Encode and encrypt:** The note is converted to UTF-8 bytes with
-   `Buffer.from`. Noble's `xchacha20poly1305` encrypts those bytes. The
-   returned ciphertext includes the 16-byte Poly1305 authentication tag.
-3. **Decrypt and compare:** `decryptNote` uses the same key and nonce.
+2. **Encode and encrypt:** The note and AAD are each converted to UTF-8 bytes.
+   `encryptNote` passes the key, fresh nonce, and AAD as the three arguments
+   to Noble's `xchacha20poly1305`, then encrypts the note bytes. AAD is
+   authenticated with the ciphertext but is not encrypted, so it is not
+   secret and does not conceal the record ID.
+3. **Decrypt and compare:** `decryptNote` uses the same key, nonce, and AAD.
    Successful authenticated decryption returns bytes, which are decoded as
-   UTF-8. The demo compares the resulting string with the original note.
-4. **Tamper with a copy:** `Uint8Array.from` copies the ciphertext. The demo
-   flips one bit in the copy using `modifiedCiphertext[0] ^= 1`, leaving the
-   original ciphertext untouched.
-5. **Check authentication:** The demo attempts to decrypt the modified copy.
-   Noble verifies the tag before returning plaintext and throws `invalid tag`
-   when verification fails. The catch block recognizes that authentication
-   error and reports the failure; unexpected errors are rethrown. No plaintext
-   is returned by the failed decrypt operation.
+   UTF-8 and compared with the original note. Decryption must use the same
+   AAD because the authentication tag covers it.
+4. **Change only AAD:** The incorrect-AAD attempt uses the same key and the
+   same stored nonce and ciphertext, but replaces `"note-1"` with `"note-2"`.
+   Noble verifies the tag and throws `invalid tag`; the catch reports this as
+   an authentication failure. Unexpected errors are rethrown.
 
-The Poly1305 tag authenticates the ciphertext along with the nonce/key-based
-cipher operation. Changing even one ciphertext bit makes the calculated tag
-disagree with the stored tag, so decryption fails rather than returning
-unauthenticated plaintext. Successful decryption of the original ciphertext
-means its authentication check passed for this key and nonce.
+### Why AAD matters for database records
+
+Imagine a database with encrypted note content:
+
+| Record ID | Encrypted content |
+| --- | --- |
+| `note-1` | Ciphertext A |
+| `note-2` | Ciphertext B |
+
+When encrypting the content for `note-1`, use `"note-1"` as its AAD. If
+Ciphertext A is moved into the `note-2` record, the application tries to
+decrypt it with `"note-2"`. Authentication fails because that ciphertext was
+authenticated with `"note-1"`. This helps prevent ciphertext substitution
+between records. AAD itself is not secret and does not encrypt the record ID;
+it binds the encrypted content to the ID during authentication.
 
 The key and nonce are randomly generated on each run, so ciphertext output
-changes from run to run. The demo prints ciphertext for learning purposes,
-but does not print the secret key. It does not use AAD.
+changes from run to run. The same nonce is used for both decryption attempts
+in this demo, but it is generated fresh for the single encryption operation.
+
+The key and nonce are randomly generated on each run, so ciphertext output
+changes from run to run. The demo does not print the secret key. The nonce
+and ciphertext remain unchanged between the two decryption attempts; only
+the AAD differs.

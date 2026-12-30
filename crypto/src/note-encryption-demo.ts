@@ -1,47 +1,40 @@
-import { bytesToHex } from '@noble/hashes/utils.js';
 import {
   decryptNote,
   encryptNote,
   generateNoteKey,
 } from './note-encryption.js';
 
-const originalNote = 'My secret note';
+const originalNote = 'My private note';
 const key = generateNoteKey();
-const encryptedNote = encryptNote(originalNote, key);
-const decryptedNote = decryptNote(encryptedNote, key);
-const notesMatch = decryptedNote === originalNote;
+const correctAad = Buffer.from('note-1', 'utf8');
+const incorrectAad = Buffer.from('note-2', 'utf8');
+const encryptedNote = encryptNote(originalNote, key, correctAad);
+const decryptedNote = decryptNote(encryptedNote, key, correctAad);
+const authenticationSuccessful = decryptedNote === originalNote;
 
-if (!notesMatch) {
+if (!authenticationSuccessful) {
   throw new Error('Decrypted note does not match the original note.');
 }
 
 console.log(`Original note: ${originalNote}\n`);
-console.log(`Encrypted ciphertext: ${bytesToHex(encryptedNote.ciphertext)}\n`);
-console.log(`Decrypted note: ${decryptedNote}\n`);
-console.log(`Original and decrypted notes match: ${notesMatch}\n`);
+console.log(`Encryption AAD: ${correctAad.toString('utf8')}\n`);
+console.log('Decryption using correct AAD:');
+console.log(`Decrypted note: ${decryptedNote}`);
+console.log(`Authentication successful: ${authenticationSuccessful}`);
 
-const modifiedCiphertext = Uint8Array.from(encryptedNote.ciphertext);
-modifiedCiphertext[0] ^= 1;
-console.log('Tampering test:');
-console.log(`Modified ciphertext: ${bytesToHex(modifiedCiphertext)}\n`);
-
-let tamperingDetected = false;
-let tamperedDecryptionReturned = false;
+let aadMismatchDetected = false;
 try {
-  decryptNote(
-    { nonce: encryptedNote.nonce, ciphertext: modifiedCiphertext },
-    key,
-  );
-  tamperedDecryptionReturned = true;
+  decryptNote(encryptedNote, key, incorrectAad);
 } catch (error) {
   if (!(error instanceof Error) || error.message !== 'invalid tag') {
     throw error;
   }
-  tamperingDetected = true;
+  aadMismatchDetected = true;
+  console.log('\nDecryption using incorrect AAD:');
   console.log('Decryption failed: Authentication error');
 }
 
-console.log(`Tampering detected: ${tamperingDetected}`);
-if (!tamperingDetected || tamperedDecryptionReturned) {
-  throw new Error('Tampered ciphertext was not rejected.');
+console.log(`AAD mismatch detected: ${aadMismatchDetected}`);
+if (!aadMismatchDetected) {
+  throw new Error('Decryption unexpectedly succeeded with incorrect AAD.');
 }
