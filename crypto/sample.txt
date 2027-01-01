@@ -1,0 +1,1 @@
+This sample file is used to explore SHA-256 hashing and the avalanche effect.
