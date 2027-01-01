@@ -202,6 +202,164 @@ We also added dist/ to .gitignore, so generated files won't be committed to Git.
 
 # Browsers and Node.js traditionally execute JavaScript, not TypeScript. Compilation removes TypeScript-specific syntax and produces JavaScript.
 
+this is a review pr
+
+## SHA-256 file avalanche demo
+
+The `crypto` directory contains a TypeScript demonstration of how a one-byte
+input change affects a SHA-256 digest. It hashes the complete contents of each
+fixture file, including its line ending. The fixtures contain the same text
+except that the final ASCII letter changes from `A` to `B`.
+
+### Run the demo
+
+From the repository root in PowerShell:
+
+```powershell
+pnpm --dir .\crypto install
+pnpm --dir .\crypto run demo
+```
+
+The `demo` command compiles the TypeScript and runs the generated JavaScript.
+`@noble/hashes` is pinned to version `2.5.1` in `crypto\package.json`.
+
+### What each code block does
+
+The implementation is in `crypto\src\avalanche-demo.ts`; the reusable hashing
+functions are in `crypto\src\file-hash.ts`.
+
+1. **Imports:** The demo imports Node's `readFile` to load file bytes,
+   `bytesToHex` to display a digest, and `hashBytesSha256` to calculate the
+   digest. `crypto\src\file-hash.ts` also exports `hashFileSha256` for callers
+   that want to hash a file directly from its path.
+2. **Read both files:** `readFile` returns a `Buffer`, which is a byte array.
+   The demo hashes all bytes in each buffer—not only the letter that differs.
+3. **Check the inputs:** It compares the buffer lengths, then walks through
+   matching byte offsets and counts differences. It throws an error unless
+   the files have equal lengths and exactly one byte differs.
+4. **Calculate the digests:** `hashBytesSha256` passes each buffer to Noble's
+   SHA-256 implementation. SHA-256 returns a 32-byte (256-bit) digest;
+   `bytesToHex` converts it to a 64-character hexadecimal string for display.
+5. **Compare digest bits:** For each pair of digest bytes, XOR (`^`) sets a
+   bit to `1` wherever the two bytes differ. The loop counts those set bits,
+   giving the exact number of changed digest bits.
+6. **Calculate and report:** The demo gets the total bit count from the digest
+   length and calculates the percentage of changed bits. It reports the
+   avalanche effect as demonstrated when the changed percentage is between
+   40% and 60%, an illustrative range around the expected half of the output
+   bits. The percentage is a measurement of these two files, not a guarantee
+   that every possible input pair falls in that range.
+
+For the current fixtures, the demo reports `150` changed hash bits out of
+`256`, or `58.59%`. This is typical of the avalanche effect: a one-byte change
+causes many digest bits to change, even though the same SHA-256 algorithm is
+applied to both complete files.
+
+## XChaCha20-Poly1305 note encryption with AAD
+
+The crypto package demonstrates encrypting a note with associated
+authenticated data (AAD), decrypting it with the same AAD, and rejecting
+decryption when only the AAD changes.
+
+From the repository root in PowerShell, run:
+
+```powershell
+pnpm --dir .\crypto install
+pnpm --dir .\crypto run encrypt-demo
+```
+
+The package uses `@noble/ciphers` version `2.5.0`.
+
+### What each code block does
+
+The reusable functions are in `crypto\src\note-encryption.ts`; the runnable
+example is in `crypto\src\note-encryption-demo.ts`.
+
+1. **Generate key and nonce:** `generateNoteKey` uses Node's
+   `crypto.randomBytes` to create a fresh 32-byte key using the operating
+   system's cryptographic random source. `encryptNote` creates a fresh
+   24-byte nonce for each encryption. The key is secret and is never printed.
+   The nonce is not secret; it is kept with the ciphertext so decryption can
+   use the same value.
+2. **Encode and encrypt:** The note and AAD are each converted to UTF-8 bytes.
+   `encryptNote` passes the key, fresh nonce, and AAD as the three arguments
+   to Noble's `xchacha20poly1305`, then encrypts the note bytes. AAD is
+   authenticated with the ciphertext but is not encrypted, so it is not
+   secret and does not conceal the record ID.
+3. **Decrypt and compare:** `decryptNote` uses the same key, nonce, and AAD.
+   Successful authenticated decryption returns bytes, which are decoded as
+   UTF-8 and compared with the original note. Decryption must use the same
+   AAD because the authentication tag covers it.
+4. **Change only AAD:** The incorrect-AAD attempt uses the same key and the
+   same stored nonce and ciphertext, but replaces `"note-1"` with `"note-2"`.
+   Noble verifies the tag and throws `invalid tag`; the catch reports this as
+   an authentication failure. Unexpected errors are rethrown.
+
+### Why AAD matters for database records
+
+Imagine a database with encrypted note content:
+
+| Record ID | Encrypted content |
+| --- | --- |
+| `note-1` | Ciphertext A |
+| `note-2` | Ciphertext B |
+
+When encrypting the content for `note-1`, use `"note-1"` as its AAD. If
+Ciphertext A is moved into the `note-2` record, the application tries to
+decrypt it with `"note-2"`. Authentication fails because that ciphertext was
+authenticated with `"note-1"`. This helps prevent ciphertext substitution
+between records. AAD itself is not secret and does not encrypt the record ID;
+it binds the encrypted content to the ID during authentication.
+
+The key and nonce are randomly generated on each run, so ciphertext output
+changes from run to run. The same nonce is used for both decryption attempts
+in this demo, but it is generated fresh for the single encryption operation.
+
+The key and nonce are randomly generated on each run, so ciphertext output
+changes from run to run. The demo does not print the secret key. The nonce
+and ciphertext remain unchanged between the two decryption attempts; only
+the AAD differs.
+
+## Argon2id vs SHA-256 password derivation demo
+
+The crypto package compares deriving a 32-byte key from a password with
+Argon2id to hashing the same password with SHA-256. `@noble/hashes` is pinned
+to version `2.5.1`.
+
+From the repository root in PowerShell, run:
+
+```powershell
+pnpm --dir .\crypto run argon2-demo
+```
+
+The example is in `crypto\src\argon2-demo.ts`. Both operations use the same
+UTF-8 password bytes. Argon2id uses a fresh 16-byte `crypto.getRandomValues()`
+salt for each of three measured derivations; the displayed salt and key are
+from the final derivation. SHA-256 is measured over 1,000 hashes. The output
+includes the first run, subsequent-run average, and overall average for each
+algorithm. Only the cryptographic call is inside each timed interval, and
+the slowdown factor is calculated from the measured averages.
+
+Password-based key derivation transforms a password into key material using
+a salt and configurable work parameters. The salt is public and does not
+need to be secret: it ensures identical passwords produce different derived
+keys across records and prevents precomputed tables from being reused.
+
+For the Argon2id parameters in this demo:
+
+- `t: 3` is the number of passes over the memory.
+- `m: 65536` is the memory cost in kibibytes (64 MiB).
+- `p: 1` is the parallelism parameter (one lane).
+- `dkLen: 32` is the derived key length in bytes.
+
+Argon2id deliberately consumes time and memory, making each password guess
+more expensive, including for attackers who can try guesses in parallel.
+SHA-256 is a general-purpose hash designed to be fast and uses little memory;
+that speed makes it unsuitable by itself for password storage because many
+candidate passwords can be tested quickly. Argon2id is a password hashing
+and key derivation function designed to make guessing more costly. In
+production, parameters should be tuned for the deployment environment and
+password storage should retain each password's salt and derivation parameters.
 ```
 tsx .\hash-file.ts
 ```

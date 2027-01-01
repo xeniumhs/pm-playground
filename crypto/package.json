@@ -1,0 +1,19 @@
+{
+  "name": "@pm-playground/crypto",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "demo": "pnpm run build && node dist/avalanche-demo.js",
+    "encrypt-demo": "pnpm run build && node dist/note-encryption-demo.js",
+    "argon2-demo": "pnpm run build && node dist/argon2-demo.js"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
