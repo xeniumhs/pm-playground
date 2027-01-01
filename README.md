@@ -360,3 +360,26 @@ candidate passwords can be tested quickly. Argon2id is a password hashing
 and key derivation function designed to make guessing more costly. In
 production, parameters should be tuned for the deployment environment and
 password storage should retain each password's salt and derivation parameters.
+```
+tsx .\hash-file.ts
+```
+Original Content  <Buffer 54 68 69 73 20 73 61 6d 70 6c 65 20 66 69 6c 65 20 69 73 20 75 73 65 64 20 74 6f 20 65 78 70 6c 6f 72 65 20 53 48 41 2d 32 35 36 20 68 61 73 68 69 6e ... 27 more bytes>
+
+### modified 1 bit
+Modified Content  Uint8Array(77) [
+   85, 104, 105, 115,  32, 115,  97, 109, 112, 108, 101,  32,
+  102, 105, 108, 101,  32, 105, 115,  32, 117, 115, 101, 100,
+   32, 116, 111,  32, 101, 120, 112, 108, 111, 114, 101,  32,
+   83,  72,  65,  45,  50,  53,  54,  32, 104,  97, 115, 104,
+  105, 110, 103,  32,  97, 110, 100,  32, 116, 104, 101,  32,
+   97, 118,  97, 108,  97, 110,  99, 104, 101,  32, 101, 102,
+  102, 101,  99, 116,  46
+]
+
+Original SHA-256:  5b6b6d4815d717dce5b96f293a8437043d5fb5ddb2b3bfcb810130ba86a5c4a4
+
+Modified SHA-256:  f5445838b6697b318d9a013b28c76add9c13d1791f0fe926ad041f23a70cbf83
+### changes : 
+Hash bits changed: 127 of 256
+Assertion passed: the original and modified hashes are different.
+this is a review pr
